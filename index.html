@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPDB SMKN 12 Surabaya - Chatbot Demo</title>
+    
+    <!-- 1. Muat Tailwind CSS (Desain) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Muat React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Muat Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- IKON (SVG) ---
+        const IconSend = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>;
+        const IconSchool = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 22v-4a2 2 0 1 0-4 0v4"></path><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"></path><path d="M18 5v17"></path><path d="m4 6 8-4 8 4"></path><path d="M6 5v17"></path><circle cx="12" cy="9" r="2"></circle></svg>;
+        const IconRefresh = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>;
+        const IconFile = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>;
+        const IconInfo = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+        const IconPhone = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>;
+
+        function App() {
+            // State sederhana tanpa User Auth
+            const [messages, setMessages] = useState([]);
+            const [inputText, setInputText] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+            const [registrationStep, setRegistrationStep] = useState('INIT'); 
+            const [formData, setFormData] = useState({
+                name: '', nisn: '', originSchool: '', parentName: '', phone: ''
+            });
+            const messagesEndRef = useRef(null);
+
+            // Mulai chat saat halaman dimuat
+            useEffect(() => {
+                startWelcome();
+            }, []);
+
+            const startWelcome = () => {
+                // Reset Messages
+                setMessages([]); 
+                addBotMessage("Halo! Selamat datang di Layanan PPDB SMKN 12 Surabaya. 🎓");
+                setTimeout(() => {
+                    addBotMessage("Saya adalah asisten virtual yang siap membantu proses pendaftaran Anda.", 'MENU_OPTIONS');
+                    setRegistrationStep('MENU');
+                }, 800);
+            };
+
+            // Auto Scroll
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [messages, isTyping]);
+
+            const addBotMessage = (text, type = 'TEXT', delay = 500) => {
+                setIsTyping(true);
+                setTimeout(() => {
+                    setMessages(prev => [...prev, { id: Date.now(), text, sender: 'bot', type, data: type === 'SUMMARY' ? formData : null }]);
+                    setIsTyping(false);
+                }, delay);
+            };
+
+            const addUserMessage = (text) => {
+                setMessages(prev => [...prev, { id: Date.now(), text, sender: 'user', type: 'TEXT' }]);
+            };
+
+            const handleSend = (e) => {
+                e?.preventDefault();
+                if (!inputText.trim()) return;
+                const input = inputText.trim();
+                addUserMessage(input);
+                setInputText('');
+                processInput(input);
+            };
+
+            // LOGIKA BOT
+            const processInput = async (input) => {
+                switch (registrationStep) {
+                    case 'MENU':
+                        if (input.toLowerCase().includes('daftar')) handleMenuSelect('DAFTAR');
+                        else if (input.toLowerCase().includes('info')) handleMenuSelect('INFO');
+                        else addBotMessage("Maaf, saya tidak mengerti. Pilih menu di bawah atau ketik 'Daftar'.", 'MENU_OPTIONS');
+                        break;
+                    case 'NAME':
+                        if (input.length < 3) addBotMessage("Nama terlalu pendek. Mohon masukkan nama lengkap.");
+                        else {
+                            setFormData(p => ({ ...p, name: input }));
+                            setRegistrationStep('NISN');
+                            addBotMessage(`Halo ${input}! 👋 Selanjutnya, masukkan NISN (Nomor Induk Siswa Nasional).`);
+                        }
+                        break;
+                    case 'NISN':
+                        if (!/^\d+$/.test(input) || input.length < 5) addBotMessage("NISN harus berupa angka valid.");
+                        else {
+                            setFormData(p => ({ ...p, nisn: input }));
+                            setRegistrationStep('SCHOOL');
+                            addBotMessage("Terima kasih. Sebutkan nama Asal Sekolah Anda (SMP/MTs).");
+                        }
+                        break;
+                    case 'SCHOOL':
+                        setFormData(p => ({ ...p, originSchool: input }));
+                        setRegistrationStep('PARENT');
+                        addBotMessage("Baik. Siapa nama Orang Tua/Wali Anda?");
+                        break;
+                    case 'PARENT':
+                        setFormData(p => ({ ...p, parentName: input }));
+                        setRegistrationStep('PHONE');
+                        addBotMessage("Terakhir, masukkan Nomor WhatsApp yang bisa dihubungi.");
+                        break;
+                    case 'PHONE':
+                        if (!/^\d+$/.test(input) || input.length < 9) addBotMessage("Nomor telepon tidak valid. Angka saja.");
+                        else {
+                            const finalData = { ...formData, phone: input };
+                            setFormData(finalData);
+                            setRegistrationStep('CONFIRM');
+                            addBotMessage("Mohon periksa data Anda berikut ini:", 'TEXT', 0);
+                            setTimeout(() => {
+                                setMessages(prev => [...prev, { id: Date.now(), sender: 'bot', type: 'SUMMARY', data: finalData }]);
+                            }, 600);
+                        }
+                        break;
+                    case 'CONFIRM':
+                        if (['ya', 'benar', 'kirim'].includes(input.toLowerCase())) submitRegistration();
+                        else if (input.toLowerCase() === 'ulang') {
+                            setRegistrationStep('NAME');
+                            addBotMessage("Baik, mari kita ulangi. Siapa nama lengkap Anda?");
+                        } else addBotMessage("Ketik 'Ya' untuk mengirim atau 'Ulang' untuk memperbaiki.");
+                        break;
+                    default:
+                        addBotMessage("Sesi berakhir. Klik tombol refresh di atas.");
+                }
+            };
+
+            const handleMenuSelect = (option) => {
+                if (option === 'DAFTAR') {
+                    setRegistrationStep('NAME');
+                    addBotMessage("Baik! Mari kita mulai pendaftaran. 📝");
+                    setTimeout(() => addBotMessage("Siapa nama lengkap Anda?"), 800);
+                } else if (option === 'INFO') {
+                    addBotMessage("SMKN 12 Surabaya membuka pendaftaran Gelombang 1 s/d 30 Juli. Gratis!", 'MENU_OPTIONS');
+                } else if (option === 'CONTACT') {
+                    addBotMessage("Hubungi admin via WA: 0812-3456-7890 (Jam Kerja).", 'MENU_OPTIONS');
+                }
+            };
+
+            const submitRegistration = () => {
+                // SIMULASI PENGIRIMAN DATA (Tanpa API Key)
+                addBotMessage("Sedang memproses data...");
+                
+                setTimeout(() => {
+                    // Di sini kita hanya berpura-pura sukses
+                    console.log("Data Pendaftaran Berhasil:", formData);
+                    
+                    setRegistrationStep('DONE');
+                    addBotMessage("✅ Data berhasil diverifikasi (Mode Demo).");
+                    setTimeout(() => addBotMessage("Terima kasih telah mencoba demo pendaftaran ini.", 'DONE_OPTIONS'), 1000);
+                }, 1500);
+            };
+
+            const resetChat = () => {
+                setFormData({ name: '', nisn: '', originSchool: '', parentName: '', phone: '' });
+                setRegistrationStep('INIT');
+                startWelcome();
+            };
+
+            return (
+                <div className="flex flex-col h-screen bg-gray-50 text-gray-800">
+                    {/* Header */}
+                    <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm sticky top-0 z-10">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white shadow-md">
+                                <IconSchool />
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-gray-800 text-lg leading-tight">PPDB Bot</h1>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                                    <span className="text-xs text-green-600 font-medium">SMKN 12 SBY</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onClick={resetChat} className="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition" title="Mulai Ulang">
+                            <IconRefresh />
+                        </button>
+                    </header>
+
+                    {/* Chat Area */}
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                        {messages.map(msg => (
+                            <div key={msg.id} className={`flex ${msg.sender === 'bot' ? 'justify-start' : 'justify-end'}`}>
+                                {msg.type === 'MENU_OPTIONS' ? (
+                                    <div className="flex flex-col space-y-2 max-w-[90%]">
+                                        <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm">{msg.text}</div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <button onClick={() => handleMenuSelect('DAFTAR')} className="flex items-center gap-1 bg-blue-600 text-white px-3 py-2 rounded-full text-xs font-bold hover:bg-blue-700"><IconFile/> Daftar</button>
+                                            <button onClick={() => handleMenuSelect('INFO')} className="flex items-center gap-1 bg-emerald-500 text-white px-3 py-2 rounded-full text-xs font-bold hover:bg-emerald-600"><IconInfo/> Info</button>
+                                            <button onClick={() => handleMenuSelect('CONTACT')} className="flex items-center gap-1 bg-amber-500 text-white px-3 py-2 rounded-full text-xs font-bold hover:bg-amber-600"><IconPhone/> Kontak</button>
+                                        </div>
+                                    </div>
+                                ) : msg.type === 'SUMMARY' ? (
+                                    <div className="max-w-[90%] bg-white rounded-2xl rounded-tl-none shadow-md overflow-hidden border border-gray-200 text-sm">
+                                        <div className="bg-blue-50 p-3 border-b border-blue-100 font-bold text-blue-800 flex gap-2"><IconFile/> Cek Data</div>
+                                        <div className="p-3 space-y-2">
+                                            <div className="grid grid-cols-3"><span className="text-gray-500">Nama:</span><span className="col-span-2 font-medium">{msg.data.name}</span></div>
+                                            <div className="grid grid-cols-3"><span className="text-gray-500">NISN:</span><span className="col-span-2 font-medium">{msg.data.nisn}</span></div>
+                                            <div className="grid grid-cols-3"><span className="text-gray-500">Asal:</span><span className="col-span-2 font-medium">{msg.data.originSchool}</span></div>
+                                            <div className="grid grid-cols-3"><span className="text-gray-500">Wali:</span><span className="col-span-2 font-medium">{msg.data.parentName}</span></div>
+                                            <div className="grid grid-cols-3"><span className="text-gray-500">WA:</span><span className="col-span-2 font-medium">{msg.data.phone}</span></div>
+                                        </div>
+                                        <div className="p-2 bg-gray-50 flex gap-2 justify-end">
+                                            <button onClick={() => processInput('ulang')} className="px-3 py-1 text-xs text-red-600 font-bold hover:bg-red-50 rounded">Ubah</button>
+                                            <button onClick={() => processInput('ya')} className="px-3 py-1 text-xs bg-blue-600 text-white font-bold rounded shadow hover:bg-blue-700">Kirim</button>
+                                        </div>
+                                    </div>
+                                ) : msg.type === 'DONE_OPTIONS' ? (
+                                    <div className="flex flex-col space-y-2 max-w-[90%]">
+                                        <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-sm">{msg.text}</div>
+                                        <button onClick={resetChat} className="bg-gray-800 text-white px-4 py-2 rounded-full text-xs font-bold w-fit mx-auto mt-2">Daftar Siswa Lain</button>
+                                    </div>
+                                ) : (
+                                    <div className={`max-w-[85%] p-3 text-sm rounded-2xl shadow-sm ${msg.sender === 'bot' ? 'bg-white rounded-tl-none border border-gray-100' : 'bg-blue-600 text-white rounded-br-none'}`}>
+                                        {msg.text}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                        {isTyping && <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm w-12 h-8 flex items-center justify-center gap-1"><div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></div><div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-75"></div><div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-150"></div></div>}
+                        <div ref={messagesEndRef}></div>
+                    </div>
+
+                    {/* Input Area */}
+                    <div className="bg-white p-3 border-t border-gray-200">
+                        <form onSubmit={handleSend} className="flex gap-2 max-w-4xl mx-auto">
+                            <input 
+                                type="text" 
+                                value={inputText} 
+                                onChange={(e) => setInputText(e.target.value)} 
+                                disabled={['DONE', 'CONFIRM'].includes(registrationStep)}
+                                placeholder={registrationStep === 'CONFIRM' ? "Klik tombol kirim di atas..." : "Ketik pesan..."}
+                                className="flex-1 px-4 py-2 bg-gray-100 rounded-full text-sm outline-none focus:ring-2 focus:ring-blue-500 transition disabled:opacity-50"
+                            />
+                            <button type="submit" disabled={!inputText.trim() || ['DONE', 'CONFIRM'].includes(registrationStep)} className="p-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:opacity-50 transition shadow-md"><IconSend /></button>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
